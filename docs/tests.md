@@ -79,7 +79,7 @@ They live in `db/tests/`, next to the migrations, and run against the Neon **`de
 
    It's deliberately not called `DATABASE_URL`, so the production connection string can't be picked up by accident. Without it, `npm run test:db` stops with an error rather than skipping, so a passing run always means every test ran against the branch. Keep exactly one copy, in the app's root folder, where git ignores it.
 3. Run the probe first: `npm run test:db -- probe`.
-4. New migrations reach `dev` when `maps` is pushed: the migrations workflow applies them to `dev` (the `DEV_DATABASE_URL` GitHub secret) and only ever touches production from `main`. Run the tests after that workflow has finished.
+4. New migrations reach `dev` when the `dev` git branch is pushed: the migrations workflow applies them to `dev` (the `DEV_DATABASE_URL` GitHub secret) and only ever touches production from `main`. Run the tests after that workflow has finished.
 
 ### The probe
 
