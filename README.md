@@ -95,7 +95,7 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 **Running them:**
 
-- **From GitHub:** the *Apply database migrations* workflow ([.github/workflows/migrate.yml](.github/workflows/migrate.yml)) runs on pushes that change `db/`: pushes to `main` migrate production, and pushes to the `dev` git branch migrate the Neon `dev` branch. It needs the `DATABASE_URL` and `DEV_DATABASE_URL` secrets in this repo. You can also start it by hand from the Actions tab (*Run workflow*); the same rule applies.
+- **From GitHub:** the *Apply database migrations* workflow ([.github/workflows/migrate.yml](.github/workflows/migrate.yml)) runs on pushes that change `db/`: pushes to `main` migrate production, and pushes to the `dev` git branch migrate the Neon `dev` branch. It needs the `DATABASE_URL` and `DEV_DATABASE_URL` secrets in this repo. You can also start it by hand from the Actions tab (*Run workflow*); the same rule applies. Before migrating, it checks that the secret points to the expected Neon endpoint and stops if not. If a Neon branch is recreated, its endpoint ID changes, so update it in the workflow too.
 - **Locally**, from `map-app/`, with `psql` installed:
 
   ```bash
