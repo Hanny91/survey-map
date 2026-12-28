@@ -24,6 +24,25 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    # Stops before any SQL runs if a secret holds the other branch's connection
+    # string. Endpoint IDs aren't secret: the app's public URLs contain them.
+    - name: Check the secret points to the right database
+      env:
+        # Only main may use the production database; every other branch gets dev.
+        TARGET: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
+        DATABASE_URL: ${{ github.ref_name == 'main' && secrets.DATABASE_URL || secrets.DEV_DATABASE_URL }}
+        EXPECTED_ENDPOINT: ${{ github.ref_name == 'main' && 'ep-orange-resonance-zayn4q74' || 'ep-long-shape-zac8hflw' }}
+      run: |
+        host="${DATABASE_URL##*@}"
+        endpoint="${host%%.*}"
+        endpoint="${endpoint%-pooler}"
+        # Never print the value found: a malformed URL could expose the password.
+        if [ "$endpoint" != "$EXPECTED_ENDPOINT" ]; then
+          echo "::error::The connection string for $TARGET doesn't point to $EXPECTED_ENDPOINT. Nothing was migrated."
+          exit 1
+        fi
+        echo "Confirmed: $TARGET is $EXPECTED_ENDPOINT"
+
     - name: Apply pending migrations
       env:
         # Only main may use the production database; every other branch gets dev.

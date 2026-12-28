@@ -8,7 +8,7 @@ Tests run locally for now. They'll move to CI later (see [CI](#ci-later)).
 
 ## Running them
 
-From the app's folder (`map-app/` in the website repo):
+From the repo's root folder:
 
 ```bash
 npm test

@@ -1,8 +1,8 @@
 # Shared Survey Map
 
-A shared, map-based survey tool added as a tab on [earthlingslearning.co.uk](https://earthlingslearning.co.uk). Anyone can view public survey pins; signed-in users can add pins, either publicly or within an organisation they belong to.
+A shared, map-based survey tool. Anyone can view public survey pins; signed-in users can add pins, either publicly or within an organisation they belong to.
 
-The app lives at the `/map/` subpath of the main site (not a subdomain). The site is hosted on GoDaddy and deployed by a GitHub workflow on push to main.
+The app is a static build that can be served at a site's root or from a subpath such as `/map/`.
 
 ---
 
@@ -15,12 +15,12 @@ The app lives at the `/map/` subpath of the main site (not a subdomain). The sit
 | Auth | Neon Auth, with the organization plugin |
 | Data access | Neon Data API, all calls routed through a single `pinsApi` module |
 | Authorisation | Postgres row-level security (RLS), keyed on the signed-in user's ID from the auth token (`auth.user_id()`) |
-| Frontend | Vite + TypeScript + React, with Leaflet for the map, built into `/map/` |
+| Frontend | Vite + TypeScript + React, with Leaflet for the map, built into `dist/` |
 | Email | SMTP provider — later, once the app is running |
 
 ### Configuration
 
-- Add `https://earthlingslearning.co.uk` to Neon Auth's trusted domains.
+- Add the site's address to Neon Auth's trusted domains.
 - Only three values are exposed to the client as `VITE_` variables, all public by nature:
   - `VITE_DATA_API_URL`
   - `VITE_AUTH_URL`
@@ -38,7 +38,7 @@ The app lives at the `/map/` subpath of the main site (not a subdomain). The sit
 
 > Sign in only via email and password
 
-**Organisations and invites (for the test run):** organisations are created by hand outside the app, and there is no "create organisation" form yet. The owner invites each organisation's first admin from the app's Organisations panel, and that admin invites everyone else. Invites are sent by hand: creating one gives a link (`/map/?invite=<id>`) that the inviter copies and sends themselves (e.g. WhatsApp or their own email). The invitee opens it, signs in or creates an account with the invited email address, and joins. Neon Auth can also email invites; once we've seen where its email link points, the app can accept that format too, with copy-link kept as a backup.
+**Organisations and invites (for the test run):** organisations are created by hand outside the app, and there is no "create organisation" form yet. The owner invites each organisation's first admin from the app's Organisations panel, and that admin invites everyone else. Invites are sent by hand: creating one gives a link (`/?invite=<id>`) that the inviter copies and sends themselves (e.g. WhatsApp or their own email). The invitee opens it, signs in or creates an account with the invited email address, and joins. Neon Auth can also email invites; once we've seen where its email link points, the app can accept that format too, with copy-link kept as a backup.
 
 ---
 
@@ -115,8 +115,8 @@ These are enforced in RLS, not in the client. The client should never be the thi
 
 ## Build and deploy
 
-- Vite `base` set to `/map/`; build output goes into the site's `/map/` directory.
-- If client-side routes are used, add an `.htaccess` fallback in `/map/` that routes unknown paths to `/map/index.html`.
+- Vite's defaults: served at `/`, built into `dist/`. Pass `--base` and `--outDir` to serve it from a subpath or build elsewhere.
+- If client-side routes are used, add a server fallback that routes unknown paths to the app's `index.html`.
 - Deploys with the existing site's GitHub workflow on push.
 
 ### Migrations

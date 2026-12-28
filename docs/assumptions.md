@@ -20,8 +20,8 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [x] [D] **The caller's ID reaches the security rules.** Confirmed: pins load signed in and out after `007`. The Data API roles can't use Neon's `auth` schema, and `006`'s grants were ignored ("no privileges were granted"). Migration `007` adds `app_private.current_user_id()`, a SECURITY DEFINER wrapper around `auth.user_id()`, and switches the column default, policies and `pins_in_bbox` to it. To check: pins load signed in and out, a new pin's popup shows Edit/Delete for its creator, and not for anyone else. (`probe.test.ts`, `pins.test.ts`)
 - [x] [ ] **Data API trusts Neon Auth tokens**, so a signed-in request runs as `authenticated` with `auth.user_id()` set to the user's ID.
 - [x] [ ] **Neon Auth is enabled with the organization plugin** before the first migration run. Migration `002` reads its tables, and Postgres checks they exist when it creates the functions.
-- [x] [ ] **`https://earthlingslearning.co.uk` is in Neon Auth's trusted domains.**
-- [ ] [ ] **Cross-site sign-in works.** The auth server is on a Neon domain and the site is on earthlingslearning.co.uk, so the session cookie has to work across the two (`credentials: 'include'` in [auth.ts](../src/auth.ts)). Check this in Safari as well, which blocks cross-site cookies by default.
+- [x] [ ] **The site's address is in Neon Auth's trusted domains.**
+- [ ] [ ] **Cross-site sign-in works.** The auth server is on a Neon domain and the site is on its own, so the session cookie has to work across the two (`credentials: 'include'` in [auth.ts](../src/auth.ts)). Check this in Safari as well, which blocks cross-site cookies by default.
 
 ## Auth tables (`db/migrations/002_org_helpers.sql`)
 
@@ -55,7 +55,7 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
   - The migration role can create a trigger on that table. 006 found the owner can't grant on Neon's `auth` schema, so this may be refused too.
   - A new invite shows "expires" about 30 days out in the Organisations panel, and an invite older than 48 hours can still be accepted.
   - The trigger is still there after Neon updates Neon Auth.
-- [ ] [U] **The invite link** `https://earthlingslearning.co.uk/map/?invite=<id>` opens the app, and the `?invite=` part is removed from the address bar after accepting, declining or closing. (`inviteMessage.test.ts`)
+- [ ] [U] **The invite link** `https://<site>/?invite=<id>` opens the app, and the `?invite=` part is removed from the address bar after accepting, declining or closing. (`inviteMessage.test.ts`)
 - [x] [ ] **Neon Auth's invitation email stays off** (turned off in the Neon console on 2026-11-21) and creating an invite still works with it off.
 - [x] [ ] **The copied invite message keeps its line breaks** when pasted into WhatsApp and into an email.
 - [x] [ ] **The invite message appears right after "Create invite link"**. It waits for the pending invites list to reload so it can show the expiry date; if the new invite isn't in that list, no message shows.
@@ -67,14 +67,14 @@ A test mark doesn't tick the first box: a unit test can pass while Neon behaves 
 - [x] [D] **Requests without an `Authorization` header run as `anonymous`.** **Wrong, by design (found 2026-12-15).** Neon's Data API docs say the `anonymous` role is for requests whose token carries `"role": "anonymous"` (such as Neon Auth anonymous tokens) or has no role claim, and that requests with no token are rejected with 401. So the `401 PGRST302` seen since 2026-11-14 is expected, not a Neon bug, and the support ticket (`8c53bcfb-05ba-4505-9951-c8729193976e`) can be closed. Signed-out viewing needs the app to get an anonymous token first, or stays off. Neon's SDK does this with `allowAnonymous: true`, fetching a short-lived token from Neon Auth's `GET /token/anonymous` ([Data API access control](https://neon.com/docs/data-api/access-control)). The app now does this (next item), and the add-pin form says public pins are seen by anyone again. The database side is right: acting as `anonymous`, public pins are visible and nothing else. (`pins.test.ts`)
 - [x] [U] **Signed-out visitors get an anonymous token from Neon Auth's `GET /token/anonymous`**, and the Data API accepts it as the `anonymous` role. The address and the `{ token, expires_at }` reply are taken from Neon's SDK source (`packages/auth/src/plugins/anonymous-token.ts` and `getJWTToken` in `packages/auth/src/core/adapter-core.ts`, [neondatabase/neon-js](https://github.com/neondatabase/neon-js)), not from the docs. `getAccessToken()` in `auth.ts` asks for it only when nobody is signed in, reuses it until 30 seconds before it expires, and goes without a token if Neon Auth refuses. (`auth.test.ts`)
   - Confirmed on `dev` 2026-12-15: signed out, the public pins show. Production gets it when `maps` is merged into `main`; check it there the same way.
-- [ ] [ ] **The Data API sends CORS headers** for `https://earthlingslearning.co.uk` (and `http://localhost:5173` for development). Set these in the Data API's *CORS allowed origins* (under *Show advanced*).
+- [ ] [ ] **The Data API sends CORS headers** for the site's address (and `http://localhost:5173` for development). Set these in the Data API's *CORS allowed origins* (under *Show advanced*).
 - [x] [U D] **`geom` accepts EWKT text** (`SRID=4326;POINT(lng lat)`) in insert and update bodies. (`pinsApi.test.ts`) Confirmed: inserts as `authenticated` with EWKT text work on the `dev` branch, and pins are added this way in the live app. (`pins.test.ts`)
 - [ ] [U] **Error bodies have PostgREST's shape** (`code`, `message`, `hint`), which is what the friendly error messages rely on. (`dataApi.test.ts`)
 - [ ] [U D] **An update or delete the user isn't allowed to make returns an empty list**, not an error. RLS hides the row, and the client turns the empty list into a "no permission" message. (`pinsApi.test.ts`, `imagesApi.test.ts`) The database side is confirmed: a refused update or delete changes 0 rows without an error. Still to check through the Data API. (`pins.test.ts`, `mapImages.test.ts`)
 
 ## Map (`src/map.ts`, `src/layers.ts`)
 
-- [ ] [U] **The Thunderforest Landscape URL and key parameter are correct**: `https://{s}.tile.thunderforest.com/landscape/{z}/{x}/{y}{r}.png?apikey=…`. Also check whether the key should be restricted to `earthlingslearning.co.uk` in the Thunderforest dashboard. (`layers.test.ts`)
+- [ ] [U] **The Thunderforest Landscape URL and key parameter are correct**: `https://{s}.tile.thunderforest.com/landscape/{z}/{x}/{y}{r}.png?apikey=…`. Also check whether the key should be restricted to the site's domain in the Thunderforest dashboard. (`layers.test.ts`)
 - [x] [ ] **The OpenStreetMap fallback is acceptable for development only.** OSM's tile policy doesn't allow heavy production use, so set `VITE_THUNDERFOREST_KEY` before going live.
 - [x] [ ] **Default view** (centre 50.4, -4.9, zoom 9, showing Cornwall) frames the county the way you want.
 - [ ] [ ] **Overlay layers are still to do.** Soil parent material/hydrogeology, rivers and MAGIC have empty panes reserved in `layers.ts`; each needs a WMS URL and layer name.
@@ -155,21 +155,20 @@ The probe (`npm run test:db -- probe`) checks these; every other database test r
   - Applied to the `dev` branch on 2026-12-15. **Not yet on production:** since `migrate.yml` now sends `maps` pushes to `dev` only, it reaches production when `maps` is merged into `main`.
   - To check once it's live: signed in, pins load with Edit buttons on your own pins, and organisation photos show, including on the first load after the site has been idle.
   - Assumes the Data API sets `request.jwt.claims` on every request. The `dev` branch's roles have no JWK configured and the Data API logs in as `authenticator`, PostgREST's pattern, which sets it. If it didn't, the fallback keeps today's behaviour.
-- [ ] [ ] **The `dev` branch has its own compute**, so database tests don't slow the live site. Branches on the free plan normally do.
+- [ ] [ ] **The `dev` branch has its own compute**, so database tests don't slow production. Branches on the free plan normally do.
 
 ## Build and deploy
 
 - [x] [ ] **GitHub repository variables** `VITE_DATA_API_URL`, `VITE_AUTH_URL` and `VITE_THUNDERFOREST_KEY` are set (as variables, not secrets).
 - [x] [ ] **GitHub secret** `DATABASE_URL` is set for the migrations workflow.
 - [x] [ ] **`psql` is available on `ubuntu-latest`** for [db/migrate.sh](../db/migrate.sh). It's normally pre-installed.
-- [ ] [ ] **The FTP upload excludes** `map-app/` (which now holds `db/` and these docs), and uploads the built `map/` folder.
-- [ ] [ ] **The logo shows on the live map.** The app no longer bundles `Logo.png`; the deploy sets `VITE_LOGO_URL=/assets/images/Logo.png`, which assumes the site's `assets/` folder is uploaded to `/public_html/assets/`. In `npm run dev` there's no logo unless `.env.local` sets `VITE_LOGO_URL` (see `.env.example`).
-- [ ] [ ] **The site name shows on the live map** in the header, the browser tab (`Survey Map - Earthlings Learning`) and copied invite messages. The deploy sets `VITE_SITE_NAME`; `vite.config.ts` fills the page title and description from it at build time.
+- [ ] [ ] **The logo shows on the deployed map.** The app doesn't bundle one; it loads the address in `VITE_LOGO_URL`, set when the app is built. In `npm run dev` there's no logo unless `.env.local` sets `VITE_LOGO_URL` (see `.env.example`).
+- [ ] [ ] **The site name shows on the deployed map** in the header, the browser tab (`Survey Map - <site name>`) and copied invite messages. It comes from `VITE_SITE_NAME`; `vite.config.ts` fills the page title and description from it at build time.
 - [x] [ ] **Node 22 builds cleanly.** Locally you're on Node 20.12, which only gives engine warnings for some of `better-auth`'s dependencies.
 
 ## Going public
 
-- [ ] [ ] **Remove `<meta name="robots" content="noindex">`** from [index.html](../index.html) when the map should appear in search results. Add `/map/` to `sitemap.xml` and the site nav at the same time.
+- [ ] [ ] **Remove `<meta name="robots" content="noindex">`** from [index.html](../index.html) when the map should appear in search results.
 
 ## Placeholders to replace
 
