@@ -1,6 +1,6 @@
 # Survey Map
 
-The shared survey map served at [earthlingslearning.co.uk/map/](https://earthlingslearning.co.uk/map/). Anyone can view public pins; signed-in users add pins, either on their own or for an organisation they belong to.
+A shared survey map. Anyone can view public pins; signed-in users add pins, either on their own or for an organisation they belong to.
 
 - **Design and decisions:** [docs/project.md](docs/project.md)
 - **Things to check once Neon is running:** [docs/assumptions.md](docs/assumptions.md)
@@ -11,7 +11,7 @@ The shared survey map served at [earthlingslearning.co.uk/map/](https://earthlin
 
 | Part | Where | Notes |
 |---|---|---|
-| Frontend | `src/` | Vite + TypeScript + React, with Leaflet for the map. Builds into `dist/`; the website's deploy builds into its `map/` folder instead. |
+| Frontend | `src/` | Vite + TypeScript + React, with Leaflet for the map. Builds into `dist/`. |
 | Database | Neon Postgres + PostGIS | Schema and security rules in `db/migrations/`. |
 | Auth | Neon Auth with the organization plugin | Wrapped by `src/auth.ts`. |
 | Data access | Neon Data API | Wrapped by `src/pinsApi.ts`. Row-level security in Postgres decides who sees and changes what. |
@@ -19,7 +19,7 @@ The shared survey map served at [earthlingslearning.co.uk/map/](https://earthlin
 The client never decides access. `auth.ts` and `pinsApi.ts` are the only files that talk to Neon, so a change to Neon's SDK or API stays in those two files.
 
 ```
-map-app/
+survey-map/
   src/
     auth.ts          Neon Auth: session, sign-in, organisations, invites
     pinsApi.ts       Data API: pins_in_bbox, create/update/delete pin
@@ -42,13 +42,14 @@ map-app/
 Needs Node 20 or newer (CI uses Node 22).
 
 ```bash
-cd map-app
+git clone https://github.com/Hanny91/survey-map.git
+cd survey-map
 npm install
 cp .env.example .env.local
 npm run dev
 ```
 
-Then open `http://localhost:5173/`. To try it under `/map/`, as on the live site, run `npx vite --base /map/` instead.
+Then open `http://localhost:5173/`. To try it under a subpath such as `/map/`, run `npx vite --base /map/` instead.
 
 Fill in `.env.local`:
 
@@ -57,8 +58,8 @@ Fill in `.env.local`:
 | `VITE_DATA_API_URL` | The Data API's base URL from the Neon console, with no trailing slash. |
 | `VITE_AUTH_URL` | The Neon Auth URL from the Neon console. |
 | `VITE_THUNDERFOREST_KEY` | Thunderforest API key. Leave empty to use OpenStreetMap tiles while developing. |
-| `VITE_LOGO_URL` | Address of the header logo. Leave empty for no logo. The Earthlings deploy sets `/assets/images/Logo.png`; the image itself is in the website repo, not here. |
-| `VITE_SITE_NAME` | The site the map belongs to, shown in the header, page title and invite message. Leave empty to leave it out. The Earthlings deploy sets `Earthlings Learning`. |
+| `VITE_LOGO_URL` | Address of the header logo. Leave empty for no logo. |
+| `VITE_SITE_NAME` | The site the map belongs to, shown in the header, page title and invite message. Leave empty to leave it out. |
 
 All five are public: they end up in the browser bundle. **Never put `DATABASE_URL` in `.env.local`**, or in any `VITE_` variable.
 
@@ -81,7 +82,7 @@ The order matters, because the migrations depend on the first two steps.
 1. **Turn on the Data API** for the database. It provides `auth.user_id()` and the `anonymous` / `authenticated` roles.
 2. **Turn on Neon Auth with the organization plugin.** Migration `002` reads its `neon_auth` tables.
 3. **Make the Data API trust Neon Auth tokens** (its JWKS URL is filled in automatically). Under *Show advanced*, set **Anonymous role** to `anonymous`, or logged-out visitors get "missing authentication credentials", and set **CORS allowed origins** to the site and `http://localhost:5173`.
-4. **Add `https://earthlingslearning.co.uk`** to Neon Auth's trusted domains, and `http://localhost:5173` while developing.
+4. **Add the site's address** to Neon Auth's trusted domains, and `http://localhost:5173` while developing.
 5. **Run the migrations** (see below).
 6. **Work through [docs/assumptions.md](docs/assumptions.md).**
 
@@ -96,7 +97,7 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 **Running them:**
 
 - **From GitHub:** the *Apply database migrations* workflow ([.github/workflows/migrate.yml](.github/workflows/migrate.yml)) runs on pushes that change `db/`: pushes to `main` migrate production, and pushes to the `dev` git branch migrate the Neon `dev` branch. It needs the `DATABASE_URL` and `DEV_DATABASE_URL` secrets in this repo. You can also start it by hand from the Actions tab (*Run workflow*); the same rule applies. Before migrating, it checks that the secret points to the expected Neon endpoint and stops if not. If a Neon branch is recreated, its endpoint ID changes, so update it in the workflow too.
-- **Locally**, from `map-app/`, with `psql` installed:
+- **Locally**, from the repo's root folder, with `psql` installed:
 
   ```bash
   DATABASE_URL='postgres://…' bash db/migrate.sh
@@ -106,18 +107,14 @@ Migrations are plain SQL files in `db/migrations/`, named `NNN_description.sql`,
 
 ## Deploying
 
-Pushing to `main` runs *Deploy to GoDaddy*. It builds the map with `--base /map/ --outDir ../map`, into the site's `map/` folder, then uploads the site by FTP. `map-app/` (which includes `db/` and `docs/`) is left out of the upload.
+`npm run build` builds the app into `dist/`, to be served at `/`. To serve it from a subpath or build into another folder, pass Vite's options: `npm run build -- --base /map/ --outDir ../map`. The `VITE_` values above must be set when it builds.
 
-**GitHub settings** (Settings → Secrets and variables → Actions). The migration secrets belong in this repo; the deploy ones stay in the website repo (`earthlings_learning`), which builds and uploads the map:
+**GitHub secrets** (Settings → Secrets and variables → Actions):
 
-| Name | Type | Used by |
-|---|---|---|
-| `VITE_DATA_API_URL` | Variable | Deploy (build) |
-| `VITE_AUTH_URL` | Variable | Deploy (build) |
-| `VITE_THUNDERFOREST_KEY` | Variable | Deploy (build) |
-| `DATABASE_URL` | Secret | Migrations |
-| `DEV_DATABASE_URL` | Secret | Migrations from the `dev` git branch |
-| `FTP_HOST`, `FTP_USERNAME`, `FTP_PASSWORD` | Secrets | Deploy (upload) |
+| Name | Used by |
+|---|---|
+| `DATABASE_URL` | Migrations from `main` |
+| `DEV_DATABASE_URL` | Migrations from `dev` |
 
 ---
 
@@ -128,7 +125,7 @@ Roles are `owner`, `admin` and `member`. Owners and admins can change any of an 
 During testing:
 
 1. Organisations are created by hand outside the app. There's no create form yet.
-2. The owner opens **Organisations** in the app and invites the first admin by email. This creates a link like `https://earthlingslearning.co.uk/map/?invite=<id>`.
+2. The owner opens **Organisations** in the app and invites the first admin by email. This creates a link like `https://<site>/?invite=<id>`.
 3. The owner copies the invite message the app shows and sends it themselves (email, WhatsApp). The message has the link, the email address to sign in with, and the expiry date. Neon Auth's own invitation email is turned off in the Neon console, because its link goes to Neon's server and fails.
 4. The invitee opens the link and signs in or creates an account **with the invited email address**, then joins.
 5. That admin can invite everyone else the same way.
@@ -138,6 +135,6 @@ During testing:
 ## Not built yet
 
 - Overlay layers: soil parent material/hydrogeology, rivers and Defra/MAGIC. Panes are reserved in `src/layers.ts`.
-- The "Map" link in the site's nav. It's waiting for the nav bar update on `main`.
+
 - Real survey fields. `title` and `notes` are placeholders.
 - Creating organisations in the app, emailed invites (SMTP), moderation, and backups.

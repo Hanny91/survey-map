@@ -21,8 +21,8 @@ function siteNameInHtml(siteName: string): Plugin {
   };
 }
 
-// Vite's defaults: served at / and built into dist/. The Earthlings website's
-// deploy builds with --base /map/ --outDir ../map to serve it at /map/.
+// Vite's defaults: served at / and built into dist/. To serve it from a
+// subpath, build with e.g. --base /map/.
 export default defineConfig(({ mode }) => {
   // Reads .env files and, as in CI, VITE_ values already in the environment.
   const env = loadEnv(mode, process.cwd(), 'VITE_');

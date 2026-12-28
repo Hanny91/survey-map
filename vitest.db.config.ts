@@ -10,7 +10,7 @@ const databaseUrl = loadEnv('test', process.cwd(), 'DEV_').DEV_DATABASE_URL;
 if (!databaseUrl) {
   // Asking for the database tests without a database is a mistake, not a reason to skip them.
   throw new Error(
-    "DEV_DATABASE_URL isn't set. Put the dev branch's connection string in map-app/.env.test (see tests.md).",
+    "DEV_DATABASE_URL isn't set. Put the dev branch's connection string in .env.test (see docs/tests.md).",
   );
 }
 

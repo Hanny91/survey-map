@@ -260,7 +260,7 @@ export async function createInvite(organisationId: string, email: string, role: 
   return invite.id;
 }
 
-/** The link an invitee opens to accept, e.g. https://earthlingslearning.co.uk/map/?invite=abc. */
+/** The link an invitee opens to accept, e.g. https://example.com/?invite=abc. */
 export function inviteLink(inviteId: string): string {
   return `${window.location.origin}${import.meta.env.BASE_URL}?invite=${encodeURIComponent(inviteId)}`;
 }

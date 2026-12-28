@@ -23,7 +23,7 @@ type Modal =
   | { kind: 'alignPhoto'; organisationId: string; imageId: number; title: string }
   | { kind: 'invite'; inviteId: string };
 
-// Invite links look like /map/?invite=<id> (see inviteLink in auth.ts).
+// Invite links look like /?invite=<id> (see inviteLink in auth.ts).
 const INVITE_PARAM = 'invite';
 
 function clearInviteParam(): void {

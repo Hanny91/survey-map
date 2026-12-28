@@ -11,7 +11,7 @@ vi.mock('better-auth/client/plugins', () => ({
 }));
 
 // The site name comes from VITE_SITE_NAME; set it here so .env files can't change the result.
-const site = vi.hoisted(() => ({ name: 'Earthlings Learning' }));
+const site = vi.hoisted(() => ({ name: 'Example Site' }));
 vi.mock('./config', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./config')>();
   return {
@@ -32,12 +32,12 @@ const invite: OrgInvite = {
 };
 
 beforeEach(() => {
-  vi.stubGlobal('window', { location: { origin: 'https://earthlingslearning.co.uk' } });
+  vi.stubGlobal('window', { location: { origin: 'https://example.test' } });
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  site.name = 'Earthlings Learning';
+  site.name = 'Example Site';
 });
 
 /** The link exactly as an invitee would tap it: the rest of its line after "Open this link: ". */
@@ -50,8 +50,8 @@ function linkIn(message: string): URL {
 describe('inviteMessage', () => {
   it('links to the map app with the invite ID', () => {
     const link = linkIn(inviteMessage('Truro Rangers', invite));
-    expect(link.origin).toBe('https://earthlingslearning.co.uk');
-    // The app's own path: / by default, /map/ in the website's build.
+    expect(link.origin).toBe('https://example.test');
+    // The app's own path: / by default, or the build's --base.
     expect(link.pathname).toBe(import.meta.env.BASE_URL);
     expect(link.searchParams.get('invite')).toBe(invite.id);
   });
@@ -75,7 +75,7 @@ describe('inviteMessage', () => {
   it('names the organisation in the invite and in the button to choose', () => {
     const name = 'St Piran’s & Friends';
     const message = inviteMessage(name, invite);
-    expect(message).toContain(`invited to join ${name} on the Earthlings Learning map`);
+    expect(message).toContain(`invited to join ${name} on the Example Site map`);
     expect(message).toContain(`Choose “Join ${name}”`);
   });
 
